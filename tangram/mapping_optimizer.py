@@ -177,12 +177,18 @@ class Mapper:
         
         gearys_C = None
         if self.lambda_geary > 0:
-            n_spots, n_genes = G.shape
-            m2 = ((G - G.mean(axis=0)) ** 2).sum(axis=0) / (n_spots - 1)
-            G_row_dup = G[None, :, :].expand(n_spots, n_spots, n_genes)
-            G_col_dup = G[:, None, :].expand(n_spots, n_spots, n_genes)
-            weighted_diff_sq = self.spatial_weights.unsqueeze(2) * ((G_row_dup - G_col_dup) ** 2)
-            gearys_C = weighted_diff_sq.sum(dim=(0, 1)) / (2 * m2)
+            n_spots = G.shape[0]
+            W = self.spatial_weights
+            # Center first: the numerator only depends on pairwise differences, so it is
+            # unchanged, and centering limits float32 cancellation in the expansion below.
+            z = G - G.mean(axis=0)
+            m2 = (z ** 2).sum(axis=0) / (n_spots - 1)
+            # sum_ij w_ij (z_i - z_j)^2 = sum_i (r_i + c_i) z_i^2 - 2 sum_i z_i (W z)_i,
+            # with r/c the row/column sums of W (valid for non-symmetric W).
+            # Avoids the (n_spots, n_spots, n_genes) intermediate: O(n_spots * n_genes) memory.
+            w_sums = W.sum(dim=1) + W.sum(dim=0)
+            numerator = w_sums @ (z ** 2) - 2 * (z * (W @ z)).sum(dim=0)
+            gearys_C = numerator / (2 * m2)
         
         return getis_ord_G_star, moran_I, gearys_C
 
