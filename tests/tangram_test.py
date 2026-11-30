@@ -215,3 +215,29 @@ def test_eval_metric(df_all_genes):
     auc_score = tg.eval_metric(df_all_genes)[0]["auc_score"]
     assert auc_score == approx(0.750597829464878)
 
+
+# test Geary's C refactor 
+def test_gearys_C_matches_pairwise_definition():
+    # Geary's C (closed form) must equal the explicit pairwise definition
+    # sum_ij w_ij (x_i - x_j)^2 / (2 * m2), also for non-symmetric (row-standardized) W.
+    import torch
+    from tangram.mapping_optimizer import Mapper
+
+    rng = np.random.default_rng(0)
+    n_spots, n_genes, n_cells = 30, 5, 10
+    G = rng.poisson(5, size=(n_spots, n_genes)).astype(np.float32) + 1
+    S = rng.poisson(5, size=(n_cells, n_genes)).astype(np.float32) + 1
+    W = (rng.random((n_spots, n_spots)) < 0.2).astype(np.float32)
+    np.fill_diagonal(W, 0)
+    W[W.sum(axis=1) == 0, 0] = 1  # avoid empty rows
+    W = W / W.sum(axis=1, keepdims=True)
+
+    mapper = Mapper(S=S, G=G, lambda_geary=1, spatial_weights=W)
+    result = mapper.gearys_C_ref.numpy()
+
+    G64, W64 = G.astype(np.float64), W.astype(np.float64)
+    diff_sq = (G64[None, :, :] - G64[:, None, :]) ** 2
+    m2 = ((G64 - G64.mean(axis=0)) ** 2).sum(axis=0) / (n_spots - 1)
+    expected = (W64[:, :, None] * diff_sq).sum(axis=(0, 1)) / (2 * m2)
+
+    assert result == approx(expected, rel=1e-4)
