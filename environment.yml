@@ -1,5 +1,6 @@
+name: tangram-env
 dependencies:
-  - python>=3.10
+  - python>=3.12
   - pip
   - setuptools<82
   - pytorch
@@ -14,5 +15,7 @@ dependencies:
   - jupyterlab
   - pip:
       - scanpy
-      - squidpy
-      - ray[train,tune]
+      - squidpy>=1.8.4
+      - libpysal
+      - ray[tune]>=2.41
+      - optuna
