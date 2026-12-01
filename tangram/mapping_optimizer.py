@@ -113,7 +113,7 @@ class Mapper:
         # density terms
         self.target_density_enabled = d is not None
         if self.target_density_enabled:
-            self.d = torch.tensor(d, device=device, dtype=torch.float32)
+            self.d = torch.tensor(np.asarray(d), device=device, dtype=torch.float32)
 
         self.source_density_enabled = d_source is not None
         if self.source_density_enabled:
@@ -458,7 +458,7 @@ class MapperConstrained:
 
         self.target_density_enabled = d is not None
         if self.target_density_enabled:
-            self.d = torch.tensor(d, device=device, dtype=torch.float32)
+            self.d = torch.tensor(np.asarray(d), device=device, dtype=torch.float32)
 
         self.lambda_d = lambda_d
         self.lambda_g1 = lambda_g1

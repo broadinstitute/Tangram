@@ -90,7 +90,7 @@ def train_multiple_Mapper(config,data):
         config (dict): Hyperparameter setup.
         data (list): Needed data for training.
     """
-    from ray import train
+    from ray import tune
 
     S,G,d_source,d,device,print_each,voxel_weights,ct_encode,neighborhood_filter,spatial_weights,train_genes_idx,val_genes_idx = data
     hyperparameters = {"d_source": d_source}
@@ -132,7 +132,7 @@ def train_multiple_Mapper(config,data):
 
     cell_mapping_cube = np.array(mapping_matrices)
     gene_expr_cube = np.array([(S[:,val_genes_idx].T @ mapping_matrix) for mapping_matrix in mapping_matrices])
-    train.report({"cell_map_consistency" : pearson_corr(cell_mapping_cube).mean(),
+    tune.report({"cell_map_consistency" : pearson_corr(cell_mapping_cube).mean(),
                   "cell_map_agreement" : 1-vote_entropy(cell_mapping_cube).mean(),
                   "cell_map_certainty" : 1-consensus_entropy(cell_mapping_cube).mean(),
                   "gene_expr_consistency" : pearson_corr(gene_expr_cube).mean(),
