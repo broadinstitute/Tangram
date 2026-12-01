@@ -33,5 +33,13 @@ setuptools.setup(
         "scikit-learn",
         "tqdm",
     ],
+    extras_require={
+        "refine": [
+            "squidpy>=1.8.4",
+            "libpysal",
+            "ray[tune]>=2.41",
+            "optuna",
+        ],
+    },
 )
 
